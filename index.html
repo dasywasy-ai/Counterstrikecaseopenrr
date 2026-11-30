@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS2 Store — Full Screen Opener</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg-main: #121212;
+    --bg-nav: #1c1c1c;
+    --bg-card: #262626;
+    --bg-card-hover: #333333;
+    --border: #404040;
+    --text: #f0f0f0;
+    --text-dim: #888888;
+    --accent: #e0e0e0;
+    --accent-hover: #ffffff;
+    --green: #8bc53f;
+  }
+
+  body {
+    background: radial-gradient(circle at 50% 0%, #2a2a2a 0%, var(--bg-main) 70%);
+    color: var(--text);
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .top-nav {
+    background: rgba(28, 28, 28, 0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    height: 70px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(15px);
+  }
+  .nav-logo { font-weight: 800; font-size: 20px; color: #fff; cursor: pointer; }
+  .nav-logo span { color: var(--text-dim); }
+  
+  .nav-links { display: flex; gap: 8px; }
+  .nav-link {
+    padding: 10px 24px; color: var(--text-dim);
+    font-weight: 600; font-size: 13px; cursor: pointer;
+    transition: all 0.3s; text-transform: uppercase;
+    border-radius: 30px;
+  }
+  .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-link.active { color: #121212; background: var(--accent); }
+
+  .balance-box {
+    background: rgba(255,255,255,0.05);
+    padding: 8px 20px; border-radius: 30px;
+    border: 1px solid var(--border);
+    font-weight: 700; font-size: 16px; color: var(--green);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .btn-add-money {
+    background: var(--green); color: #121212;
+    border: none; width: 28px; height: 28px;
+    border-radius: 50%; font-size: 18px; font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-add-money:hover { transform: scale(1.1); }
+
+  .main-container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .page-title {
+    font-size: 24px; font-weight: 700; margin-bottom: 24px;
+    text-transform: uppercase; color: #fff; padding-left: 10px;
+  }
+
+  .cases-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px;
+  }
+  .case-card {
+    background: var(--bg-card); border: 2px solid transparent;
+    border-radius: 24px; padding: 20px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center;
+    transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  }
+  .case-card:hover {
+    background: var(--bg-card-hover);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+  }
+  .case-img-wrap {
+    width: 100%; height: 110px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px;
+  }
+  .case-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .case-name { font-size: 13px; font-weight: 600; text-align: center; color: #fff; margin-bottom: 8px; }
+  .case-price {
+    font-size: 14px; color: var(--green); font-weight: 800;
+    background: rgba(139, 197, 63, 0.1);
+    padding: 4px 16px; border-radius: 20px;
+  }
+
+  .inv-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px;
+  }
+  .inv-card {
+    background: var(--bg-card); border-radius: 20px;
+    padding: 20px 15px 15px; display: flex; flex-direction: column;
+    align-items: center; position: relative; overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .inv-card::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 4px; background: var(--rarity);
+  }
+  .inv-card img { height: 70px; object-fit: contain; margin-bottom: 12px; }
+  .inv-card-name { font-size: 11px; font-weight: 700; text-align: center; color: #fff; }
+  .inv-card-wear { font-size: 10px; color: var(--text-dim); margin: 4px 0 8px; }
+  .inv-card-price {
+    font-size: 13px; font-weight: 800; color: var(--green);
+    background: rgba(0,0,0,0.4); padding: 4px 12px;
+    border-radius: 12px; margin-bottom: 8px;
+  }
+  .btn-sell {
+    background: rgba(255,255,255,0.1); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 6px 16px; border-radius: 12px;
+    font-size: 11px; font-weight: 700; cursor: pointer; width: 100%;
+  }
+  .btn-sell:hover { background: #eb4b4b; border-color: #eb4b4b; }
+
+  .empty-inv { text-align: center; color: var(--text-dim); font-size: 16px; padding: 80px 0; grid-column: 1/-1; }
+
+  .img-fallback {
+    display: none; width: 100%; height: 100%;
+    background: var(--bg-card); border-radius: 16px;
+    align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 800; color: var(--text-dim);
+  }
+
+  /* === FULLSCREEN CASE VIEW === */
+  .fullscreen-case {
+    position: fixed; inset: 0; z-index: 150;
+    background: radial-gradient(circle at 50% 40%, #1a2530 0%, #0a0a0a 80%);
+    display: none; flex-direction: column; padding: 30px 40px;
+  }
+  .fullscreen-case.active { display: flex; }
+  .fc-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .fc-title { font-size: 28px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 2px; }
+  .fc-subtitle { font-size: 14px; color: var(--text-dim); margin-top: 4px; }
+  .fc-center { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .fc-center img {
+    max-width: 400px; max-height: 400px; object-fit: contain;
+    animation: floatCase 4s ease-in-out infinite;
+  }
+  @keyframes floatCase { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-15px)} }
+  .fc-bottom {
+    display: flex; gap: 20px; justify-content: space-between;
+    align-items: center; padding-top: 20px; border-top: 1px solid var(--border);
+  }
+  .fc-price { font-size: 28px; font-weight: 800; color: var(--green); }
+  .fc-price-label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; display: block; }
+  .fc-actions { display: flex; gap: 16px; }
+  .btn-fc {
+    padding: 18px 50px; font-size: 16px; font-weight: 800;
+    border-radius: 50px; border: none; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 1.5px; transition: all 0.3s;
+  }
+  .btn-fc-exit { background: transparent; border: 2px solid var(--border); color: var(--text); }
+  .btn-fc-exit:hover { background: rgba(255,255,255,0.05); }
+  .btn-fc-open { background: var(--accent); color: #121212; min-width: 250px; }
+  .btn-fc-open:hover:not(:disabled) { background: var(--accent-hover); transform: scale(1.02); }
+  .btn-fc-open:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* === ROULETTE === */
+  .roulette-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: #050505; display: none;
+    flex-direction: column; align-items: center; justify-content: center; padding: 40px;
+  }
+  .roulette-overlay.active { display: flex; }
+  .roulette-title-fs {
+    font-size: 24px; font-weight: 800; color: #fff;
+    margin-bottom: 40px; text-transform: uppercase; letter-spacing: 3px;
+  }
+  .roulette-container-fs {
+    position: relative; width: 100%; height: 200px;
+    background: #0a0a0a; border-radius: 24px;
+    overflow: hidden; border: 1px solid #222;
+  }
+  .roulette-line-fs {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 4px;
+    background: linear-gradient(180deg, #fff, #888);
+    box-shadow: 0 0 30px #fff, 0 0 60px #888;
+    z-index: 10; transform: translateX(-50%); border-radius: 4px;
+  }
+  .roulette-track-fs {
+    display: flex; align-items: center; height: 100%; gap: 16px;
+    padding: 20px 0; will-change: transform;
+  }
+  .r-item-fs {
+    flex: 0 0 180px; height: 160px;
+    background: linear-gradient(135deg, #1a1a1a, #0f0f0f);
+    border-radius: 16px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative; overflow: hidden; padding: 12px;
+  }
+  .r-item-fs::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 4px; background: var(--rarity, #aaa);
+    box-shadow: 0 0 10px var(--rarity, #aaa);
+  }
+  .r-item-fs img { max-width: 100%; max-height: 90px; object-fit: contain; }
+  .r-item-fs-name {
+    font-size: 11px; text-align: center; color: var(--text-dim);
+    margin-top: 10px; font-weight: 600; line-height: 1.2;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  /* === RESULT === */
+  .result-overlay {
+    position: fixed; inset: 0; z-index: 250;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.98) 100%);
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center; padding: 40px;
+  }
+  .result-overlay.active { display: flex; }
+  .result-glow {
+    position: absolute; width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--rarity, #fff) 0%, transparent 70%);
+    opacity: 0.3; filter: blur(60px);
+    animation: pulseGlow 2s ease-in-out infinite; pointer-events: none;
+  }
+  @keyframes pulseGlow { 0%,100%{transform:scale(1);opacity:0.3} 50%{transform:scale(1.2);opacity:0.5} }
+  .result-content {
+    position: relative; display: flex; flex-direction: column;
+    align-items: center; gap: 20px; z-index: 1;
+  }
+  .result-item-img {
+    width: 300px; height: 220px; object-fit: contain;
+    filter: drop-shadow(0 0 50px var(--rarity));
+    animation: resultPop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+  @keyframes resultPop { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+  .result-item-name {
+    font-size: 32px; font-weight: 800; color: #fff; text-align: center;
+    text-shadow: 0 0 20px var(--rarity);
+  }
+  .result-item-rarity {
+    font-size: 16px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 3px; background: var(--rarity); color: #000;
+    padding: 8px 30px; border-radius: 30px;
+    box-shadow: 0 0 30px var(--rarity);
+  }
+  .result-item-wear { font-size: 14px; color: var(--text-dim); margin-top: 10px; }
+  .result-item-price { font-size: 20px; font-weight: 800; color: var(--green); margin-top: 5px; }
+  .result-actions { display: flex; gap: 16px; margin-top: 40px; z-index: 1; }
+
+  /* === PROFILE === */
+  .profile-hero {
+    background: linear-gradient(135deg, #1f2a36 0%, #121212 100%);
+    border-radius: 28px; padding: 40px;
+    display: flex; align-items: center; gap: 30px;
+    margin-bottom: 30px; position: relative; overflow: hidden;
+  }
+  .profile-hero::before {
+    content: ''; position: absolute; top: -50%; right: -10%;
+    width: 400px; height: 400px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(139,197,63,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .profile-avatar {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: var(--bg-card); border: 3px solid var(--green);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 64px; cursor: pointer; transition: all 0.3s;
+    box-shadow: 0 0 30px rgba(139,197,63,0.3); flex-shrink: 0;
+  }
+  .profile-avatar:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(139,197,63,0.5); }
+  .profile-info { display: flex; flex-direction: column; gap: 8px; }
+  .profile-nickname {
+    font-size: 36px; font-weight: 800; color: #fff;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .profile-nickname .edit-icon {
+    font-size: 18px; color: var(--text-dim); cursor: pointer;
+    transition: color 0.2s;
+  }
+  .profile-nickname .edit-icon:hover { color: var(--green); }
+  .profile-label { font-size: 13px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+
+  .profile-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px; margin-bottom: 30px;
+  }
+  .stat-card {
+    background: var(--bg-card); border-radius: 20px;
+    padding: 20px; display: flex; flex-direction: column; gap: 6px;
+    border: 1px solid var(--border);
+  }
+  .stat-card-label {
+    font-size: 11px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;
+  }
+  .stat-card-value {
+    font-size: 26px; font-weight: 800; color: #fff;
+  }
+  .stat-card-value.green { color: var(--green); }
+  .stat-card-value.gold { color: #ffd700; text-shadow: 0 0 15px rgba(255,215,0,0.4); }
+  .stat-card-sub { font-size: 12px; color: var(--text-dim); }
+
+  .best-drop-card {
+    background: linear-gradient(135deg, #2a2010 0%, #1a1a1a 100%);
+    border: 1px solid #ffd70044;
+    border-radius: 20px; padding: 20px;
+    display: flex; align-items: center; gap: 20px;
+    margin-bottom: 30px;
+  }
+  .best-drop-card.empty { background: var(--bg-card); border-color: var(--border); opacity: 0.6; }
+  .best-drop-card img {
+    width: 100px; height: 80px; object-fit: contain;
+    filter: drop-shadow(0 0 20px #ffd700);
+  }
+  .best-drop-info { display: flex; flex-direction: column; gap: 4px; }
+  .best-drop-label {
+    font-size: 11px; color: #ffd700; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 2px;
+  }
+  .best-drop-name { font-size: 20px; font-weight: 800; color: #fff; }
+  .best-drop-price { font-size: 16px; font-weight: 700; color: var(--green); }
+
+  .history-title {
+    font-size: 16px; font-weight: 700; color: #fff;
+    margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-row {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--bg-card); border-radius: 14px;
+    padding: 12px 16px; border-left: 4px solid var(--rarity, #666);
+  }
+  .history-row img {
+    width: 50px; height: 38px; object-fit: contain;
+  }
+  .history-row-name { flex: 1; font-size: 13px; font-weight: 600; color: #fff; }
+  .history-row-wear { font-size: 11px; color: var(--text-dim); }
+  .history-row-price { font-size: 14px; font-weight: 800; color: var(--green); }
+  .history-row-date { font-size: 11px; color: var(--text-dim); min-width: 80px; text-align: right; }
+  .history-empty { text-align: center; color: var(--text-dim); padding: 40px; }
+
+  /* === EDIT MODAL === */
+  .edit-modal {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,0.85); display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    backdrop-filter: blur(8px);
+  }
+  .edit-modal.active { display: flex; }
+  .edit-box {
+    background: var(--bg-nav); border: 1px solid var(--border);
+    border-radius: 24px; padding: 30px; max-width: 500px; width: 100%;
+  }
+  .edit-box h3 { font-size: 20px; color: #fff; margin-bottom: 20px; text-transform: uppercase; }
+  .edit-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: block; text-transform: uppercase; }
+  .edit-input {
+    width: 100%; padding: 12px 16px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 12px;
+    color: #fff; font-size: 15px; font-family: inherit; margin-bottom: 20px;
+  }
+  .edit-input:focus { outline: none; border-color: var(--green); }
+  .emoji-grid {
+    display: grid; grid-template-columns: repeat(8, 1fr);
+    gap: 8px; margin-bottom: 24px;
+  }
+  .emoji-option {
+    font-size: 22px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; cursor: pointer; text-align: center;
+    transition: all 0.2s;
+  }
+  .emoji-option:hover { background: var(--bg-card-hover); }
+  .emoji-option.selected { border-color: var(--green); background: rgba(139,197,63,0.15); }
+  .edit-actions { display: flex; gap: 12px; justify-content: flex-end; }
+  .btn-edit {
+    padding: 12px 28px; border-radius: 30px; font-weight: 700;
+    cursor: pointer; border: none; font-size: 14px; text-transform: uppercase;
+  }
+  .btn-edit-cancel { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-edit-save { background: var(--green); color: #121212; }
+
+  @media (max-width: 768px) {
+    .top-nav { padding: 0 20px; height: 60px; }
+    .nav-links { display: none; }
+    .fullscreen-case { padding: 20px; }
+    .fc-center img { max-width: 250px; max-height: 250px; }
+    .fc-bottom { flex-direction: column; gap: 15px; }
+    .fc-actions { width: 100%; flex-direction: column-reverse; }
+    .btn-fc { width: 100%; padding: 15px; }
+    .cases-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .r-item-fs { flex: 0 0 140px; height: 130px; }
+    .result-item-img { width: 200px; height: 150px; }
+    .result-item-name { font-size: 22px; }
+    .result-actions { flex-direction: column-reverse; width: 100%; }
+    .profile-hero { flex-direction: column; text-align: center; padding: 24px; }
+    .profile-nickname { font-size: 24px; justify-content: center; }
+    .emoji-grid { grid-template-columns: repeat(6, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <div class="nav-logo" onclick="showStore()">CS2<span>.</span>STORE</div>
+  <div class="nav-links">
+    <div class="nav-link active" id="navStore" onclick="showStore()">МАГАЗИН</div>
+    <div class="nav-link" id="navInventory" onclick="showInventory()">ИНВЕНТАРЬ</div>
+    <div class="nav-link" id="navProfile" onclick="showProfile()">ПРОФИЛЬ</div>
+  </div>
+  <div class="balance-box">
+    <span id="balanceDisplay">5000</span> ₽
+    <button class="btn-add-money" onclick="giveMoney()">+</button>
+  </div>
+</div>
+
+<!-- Магазин -->
+<div class="view active" id="viewStore">
+  <div class="main-container">
+    <div class="page-title">Контейнеры</div>
+    <div class="cases-grid" id="casesGrid"></div>
+  </div>
+</div>
+
+<!-- Инвентарь -->
+<div class="view" id="viewInventory">
+  <div class="main-container">
+    <div class="page-title">Инвентарь (<span id="invCountText">0</span>)</div>
+    <div class="inv-grid" id="invGrid"></div>
+  </div>
+</div>
+
+<!-- ПРОФИЛЬ -->
+<div class="view" id="viewProfile">
+  <div class="main-container">
+    <div class="profile-hero">
+      <div class="profile-avatar" id="profAvatar" onclick="openEditProfile()">😎</div>
+      <div class="profile-info">
+        <div class="profile-label">Профиль игрока</div>
+        <div class="profile-nickname">
+          <span id="profNickname">Игрок</span>
+          <span class="edit-icon" onclick="openEditProfile()">✏️</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-stats">
+      <div class="stat-card">
+        <div class="stat-card-label">Открыто кейсов</div>
+        <div class="stat-card-value" id="statCases">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Потрачено</div>
+        <div class="stat-card-value" id="statSpent">0 ₽</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Сумма дропов</div>
+        <div class="stat-card-value green" id="statEarned">0 ₽</div>
+        <div class="stat-card-sub" id="statProfit">Профит: 0 ₽</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Продано скинов</div>
+        <div class="stat-card-value" id="statSold">0</div>
+      </div>
+    </div>
+
+    <div class="best-drop-card empty" id="bestDropCard">
+      <div id="bestDropContent">
+        <div class="best-drop-label" style="margin-bottom:8px">🏆 Лучший дроп</div>
+        <div style="color:var(--text-dim)">Пока нет дропов</div>
+      </div>
+    </div>
+
+    <div class="history-title">История дропов</div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">Ты ещё не открывал кейсы</div>
+    </div>
+  </div>
+</div>
+
+<!-- FULLSCREEN CASE VIEW -->
+<div class="fullscreen-case" id="fullscreenCase">
+  <div class="fc-top">
+    <div>
+      <div class="fc-title" id="fcTitle">Case Name</div>
+      <div class="fc-subtitle" id="fcSubtitle">Содержит N предметов</div>
+    </div>
+  </div>
+  <div class="fc-center"><img id="fcCaseImg" src="" alt=""></div>
+  <div class="fc-bottom">
+    <div>
+      <div class="fc-price-label">Цена</div>
+      <div class="fc-price" id="fcPrice">0 ₽</div>
+    </div>
+    <div class="fc-actions">
+      <button class="btn-fc btn-fc-exit" onclick="exitCaseView()">Выйти</button>
+      <button class="btn-fc btn-fc-open" id="btnFcOpen" onclick="openCase()">Открыть кейс</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROULETTE -->
+<div class="roulette-overlay" id="rouletteOverlay">
+  <div class="roulette-title-fs" id="rouletteTitleFs">Открытие кейса...</div>
+  <div class="roulette-container-fs">
+    <div class="roulette-line-fs"></div>
+    <div class="roulette-track-fs" id="rouletteTrackFs"></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-glow" id="resultGlow"></div>
+  <div class="result-content">
+    <img class="result-item-img" id="resImg" src="" alt="">
+    <div class="result-item-name" id="resName"></div>
+    <div class="result-item-rarity" id="resRarity"></div>
+    <div class="result-item-wear" id="resWear"></div>
+    <div class="result-item-price" id="resPrice"></div>
+  </div>
+  <div class="result-actions">
+    <button class="btn-fc btn-fc-exit" onclick="continueToStore()">В магазин</button>
+    <button class="btn-fc btn-fc-open" onclick="openAnother()">Открыть ещё</button>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="edit-modal" id="editModal">
+  <div class="edit-box">
+    <h3>Редактировать профиль</h3>
+    <label class="edit-label">Никнейм</label>
+    <input class="edit-input" id="editNickname" maxlength="20" placeholder="Введи ник...">
+    <label class="edit-label">Аватарка</label>
+    <div class="emoji-grid" id="emojiGrid"></div>
+    <div class="edit-actions">
+      <button class="btn-edit btn-edit-cancel" onclick="closeEditProfile()">Отмена</button>
+      <button class="btn-edit btn-edit-save" onclick="saveProfile()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== КОНФИГ ========== */
+const JSON_API = 'https://cdn.jsdelivr.net/gh/ByMykel/CSGO-API@main/public/api/en/crates.json';
+
+const RARITY_COLORS = {
+  'rarity_common_weapon': '#b0c3d9',
+  'rarity_uncommon_weapon': '#5e98d9',
+  'rarity_rare_weapon': '#4b69ff',
+  'rarity_mythical_weapon': '#8847ff',
+  'rarity_legendary_weapon': '#d32ce6',
+  'rarity_ancient_weapon': '#eb4b4b',
+  'rarity_ancient': '#ffd700'
+};
+const BASE_PRICES = {
+  'rarity_rare_weapon': 40,
+  'rarity_mythical_weapon': 120,
+  'rarity_legendary_weapon': 350,
+  'rarity_ancient_weapon': 900,
+  'rarity_ancient': 15000
+};
+const WEAR_MULTIPLIERS = [1, 0.8, 0.55, 0.35, 0.25];
+const WEAR_RU = ['Прямо с завода', 'Немного поношенное', 'После полевых', 'Поношенное', 'Закалённое в боях'];
+
+const CASE_PRICES = {
+  'Kilowatt Case': 249, 'Revolution Case': 179, 'Dreams & Nightmares Case': 349,
+  'Recoil Case': 159, 'Fracture Case': 129, 'Snakebite Case': 119,
+  'Broken Fang Case': 139, 'Operation Riptide Case': 189, 'Fever Case': 399,
+  'Gallery Case': 299, 'Chroma 2 Case': 499, 'Chroma 3 Case': 249,
+  'Gamma Case': 229, 'Gamma 2 Case': 229, 'Glove Case': 319,
+  'Spectrum Case': 349, 'Spectrum 2 Case': 249, 'Operation Hydra Case': 899,
+  'CS:GO Weapon Case': 2499, 'CS:GO Weapon Case 2': 699, 'CS:GO Weapon Case 3': 599,
+  'eSports 2013 Case': 899, 'eSports 2014 Summer Case': 499, 'Huntsman Weapon Case': 399,
+  'Breakout Weapon Case': 449, 'Vanguard Weapon Case': 399, 'Prisma Case': 119,
+  'Prisma 2 Case': 119, 'Clutch Case': 119, 'Horizon Case': 129,
+  'Danger Zone Case': 129, 'Shadow Case': 199, 'Revolver Case': 249,
+  'Wildfire Case': 299
+};
+
+function hashCode(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i);
+  return Math.abs(hash);
+}
+function getCasePrice(name) {
+  if (CASE_PRICES[name]) return CASE_PRICES[name];
+  return 100 + (hashCode(name) % 200);
+}
+
+/* ========== КАРТИНКИ ========== */
+function getImgUrl(rawUrl) {
+  if (!rawUrl) return '';
+  const cleanUrl = rawUrl.replace(/^https?:\/\//, '');
+  return `https://images.weserv.nl/?url=${cleanUrl}`;
+}
+function renderImg(url, name, rarityColor, className = '') {
+  const proxied = getImgUrl(url);
+  const initial = name ? name.charAt(0).toUpperCase() : '?';
+  return `
+    <img src="${proxied}" alt="" class="${className}" 
+         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+         onload="this.nextElementSibling.style.display='none';">
+    <div class="img-fallback" style="color:${rarityColor}; border: 1px solid ${rarityColor}33; background: ${rarityColor}11;">${initial}</div>
+  `;
+}
+
+/* ========== СОСТОЯНИЕ ========== */
+let allCases = [];
+let selectedCase = null;
+let spinning = false;
+let balance = parseInt(localStorage.getItem('cs2_bal')) || 5000;
+let inventory = JSON.parse(localStorage.getItem('cs2_inv_econ') || '[]');
+
+// Профиль и статистика
+let profile = JSON.parse(localStorage.getItem('cs2_profile') || '{"nickname":"Игрок","avatar":"😎"}');
+let stats = JSON.parse(localStorage.getItem('cs2_stats') || '{"casesOpened":0,"totalSpent":0,"totalEarned":0,"totalSold":0,"bestDrop":null,"history":[]}');
+
+const $ = id => document.getElementById(id);
+
+function saveProfile() {
+  localStorage.setItem('cs2_profile', JSON.stringify(profile));
+}
+function saveStats() {
+  localStorage.setItem('cs2_stats', JSON.stringify(stats));
+}
+
+function updateBalanceUI() {
+  $('balanceDisplay').textContent = balance.toLocaleString('ru-RU');
+  if (selectedCase) checkBalance();
+}
+function addBalance(amount) {
+  balance += amount;
+  localStorage.setItem('cs2_bal', balance);
+  updateBalanceUI();
+}
+function giveMoney() {
+  let amount = prompt("Введите сумму для пополнения:", "1000");
+  if (amount && !isNaN(amount) && Number(amount) > 0) addBalance(Number(amount));
+}
+function calculateSkinPrice(skin, wearIndex, isStatTrak) {
+  const base = BASE_PRICES[skin.rarity?.id] || 10;
+  const wearMult = WEAR_MULTIPLIERS[wearIndex] || 1;
+  const stMult = isStatTrak ? 1.5 : 1;
+  const variance = (hashCode(skin.name) % 30 + 70) / 100;
+  return Math.round(base * wearMult * stMult * variance);
+}
+
+/* ========== НАВИГАЦИЯ ========== */
+function switchView(view) {
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('fullscreenCase').classList.remove('active');
+
+  if (view === 'store') {
+    $('navStore').classList.add('active');
+    $('viewStore').classList.add('active');
+  } else if (view === 'inventory') {
+    $('navInventory').classList.add('active');
+    $('viewInventory').classList.add('active');
+    renderInventory();
+  } else if (view === 'profile') {
+    $('navProfile').classList.add('active');
+    $('viewProfile').classList.add('active');
+    renderProfile();
+  }
+}
+function showStore() { switchView('store'); }
+function showInventory() { switchView('inventory'); }
+function showProfile() { switchView('profile'); }
+
+/* ========== ЗАГРУЗКА ========== */
+async function init() {
+  updateBalanceUI();
+  try {
+    const res = await fetch(JSON_API, { cache: 'no-store' });
+    const data = await res.json();
+    allCases = data
+      .filter(c => c.type === 'Case' && c.contains && c.contains.length > 0)
+      .sort((a, b) => (b.first_sale_date || '').localeCompare(a.first_sale_date || ''));
+    renderGrid();
+  } catch (err) {
+    $('casesGrid').innerHTML = '<div style="color:red;padding:20px">Ошибка загрузки API</div>';
+  }
+}
+
+function renderGrid() {
+  const grid = $('casesGrid');
+  grid.innerHTML = allCases.slice(0, 40).map((c, idx) => {
+    const price = getCasePrice(c.name);
+    return `
+      <div class="case-card" data-idx="${idx}">
+        <div class="case-img-wrap">${renderImg(c.image, c.name, '#ffffff')}</div>
+        <div class="case-name">${c.name}</div>
+        <div class="case-price">${price} ₽</div>
+      </div>
+    `;
+  }).join('');
+}
+
+$('casesGrid').addEventListener('click', e => {
+  const card = e.target.closest('.case-card');
+  if (!card) return;
+  openCaseView(allCases[parseInt(card.dataset.idx)]);
+});
+
+/* ========== FULLSCREEN CASE ========== */
+function openCaseView(caseData) {
+  selectedCase = caseData;
+  const price = getCasePrice(caseData.name);
+  $('fcTitle').textContent = caseData.name;
+  $('fcSubtitle').textContent = `Содержит ${caseData.contains.length} предметов`;
+  $('fcPrice').textContent = price.toLocaleString('ru-RU') + ' ₽';
+  $('fcCaseImg').src = getImgUrl(caseData.image);
+  $('fullscreenCase').classList.add('active');
+  checkBalance();
+}
+
+function checkBalance() {
+  if (!selectedCase) return;
+  const price = getCasePrice(selectedCase.name);
+  const btn = $('btnFcOpen');
+  if (balance >= price) {
+    btn.disabled = false;
+    btn.textContent = `Открыть за ${price} ₽`;
+  } else {
+    btn.disabled = true;
+    btn.textContent = `Не хватает ${(price - balance).toLocaleString('ru-RU')} ₽`;
+  }
+}
+function exitCaseView() {
+  $('fullscreenCase').classList.remove('active');
+  selectedCase = null;
+}
+
+/* ========== ВЫИГРЫШ ========== */
+function pickWinner(caseData) {
+  const roll = Math.random() * 100;
+  let target = 'rarity_rare_weapon';
+  if (roll > 79.92) target = 'rarity_mythical_weapon';
+  if (roll > 95.90) target = 'rarity_legendary_weapon';
+  if (roll > 99.10) target = 'rarity_ancient_weapon';
+  if (roll > 99.74) target = 'rarity_ancient';
+  let pool = caseData.contains.filter(s => s.rarity?.id === target);
+  if (!pool.length && target === 'rarity_ancient' && caseData.contains_rare?.length) pool = caseData.contains_rare;
+  if (!pool.length) pool = caseData.contains;
+  const skin = pool[Math.floor(Math.random() * pool.length)];
+  const isStatTrak = Math.random() < 0.10;
+  const wearIdx = Math.floor(Math.random() * WEAR_RU.length);
+  const price = calculateSkinPrice(skin, wearIdx, isStatTrak);
+  return {
+    ...skin,
+    statTrak: isStatTrak,
+    wearRu: WEAR_RU[wearIdx],
+    price: price,
+    uuid: Date.now() + Math.random().toString(36).substring(7)
+  };
+}
+
+/* ========== ОТКРЫТИЕ ========== */
+const ITEM_W = 180, GAP = 16, STEP = ITEM_W + GAP;
+
+function openCase() {
+  if (spinning || !selectedCase) return;
+  const casePrice = getCasePrice(selectedCase.name);
+  if (balance < casePrice) return;
+
+  balance -= casePrice;
+  localStorage.setItem('cs2_bal', balance);
+  updateBalanceUI();
+
+  // Обновляем статистику: потрачено + открыто кейсов
+  stats.casesOpened++;
+  stats.totalSpent += casePrice;
+  saveStats();
+
+  spinning = true;
+  $('fullscreenCase').classList.remove('active');
+
+  const winner = pickWinner(selectedCase);
+  const winIndex = 40 + Math.floor(Math.random() * 10);
+  const items = [];
+
+  for (let i = 0; i < 55; i++) {
+    if (i === winIndex) items.push(winner);
+    else items.push(selectedCase.contains[Math.floor(Math.random() * selectedCase.contains.length)]);
+  }
+
+  $('rouletteTitleFs').textContent = `Открытие: ${selectedCase.name}`;
+  $('rouletteOverlay').classList.add('active');
+
+  const track = $('rouletteTrackFs');
+  track.innerHTML = items.map(skin => {
+    const rarity = RARITY_COLORS[skin.rarity?.id] || '#aaa';
+    return `
+      <div class="r-item-fs" style="--rarity:${rarity}">
+        ${renderImg(skin.image, skin.name, rarity)}
+        <div class="r-item-fs-name">${skin.name}</div>
+      </div>
+    `;
+  }).join('');
+
+  track.style.transition = 'none';
+  track.style.transform = 'translateX(0px)';
+  track.offsetHeight;
+
+  const containerW = document.querySelector('.roulette-container-fs').offsetWidth;
+  const center = containerW / 2;
+  const winCenter = winIndex * STEP + ITEM_W / 2;
+  const jitter = (Math.random() - 0.5) * 150;
+  const targetX = -(winCenter - center + jitter);
+
+  setTimeout(() => {
+    track.style.transition = 'transform 6s cubic-bezier(0.1, 0.9, 0.15, 1)';
+    track.style.transform = `translateX(${targetX}px)`;
+  }, 50);
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    spinning = false;
+    showResult(winner);
+  };
+  track.addEventListener('transitionend', finish, { once: true });
+  setTimeout(finish, 7000);
+}
+
+/* ========== РЕЗУЛЬТАТ ========== */
+function showResult(winner) {
+  $('rouletteOverlay').classList.remove('active');
+  const rarityColor = RARITY_COLORS[winner.rarity?.id] || '#fff';
+
+  $('resImg').src = getImgUrl(winner.image);
+  $('resName').textContent = (winner.statTrak ? 'StatTrak™ ' : '') + winner.name;
+  $('resRarity').textContent = winner.rarity?.name || '';
+  $('resRarity').style.background = rarityColor;
+  $('resRarity').style.boxShadow = `0 0 30px ${rarityColor}`;
+  $('resWear').textContent = winner.wearRu;
+  $('resPrice').textContent = winner.price.toLocaleString('ru-RU') + ' ₽';
+
+  $('resultGlow').style.setProperty('--rarity', rarityColor);
+  $('resultOverlay').style.setProperty('--rarity', rarityColor);
+  $('resultOverlay').classList.add('active');
+
+  inventory.unshift(winner);
+  localStorage.setItem('cs2_inv_econ', JSON.stringify(inventory));
+
+  // Обновляем статистику
+  stats.totalEarned += winner.price;
+  if (!stats.bestDrop || winner.price > stats.bestDrop.price) {
+    stats.bestDrop = {
+      name: winner.name, price: winner.price, image: winner.image,
+      rarityId: winner.rarity?.id, rarityName: winner.rarity?.name,
+      wearRu: winner.wearRu, statTrak: winner.statTrak
+    };
+  }
+  stats.history.unshift({
+    name: winner.name, price: winner.price, image: winner.image,
+    rarityId: winner.rarity?.id, rarityName: winner.rarity?.name,
+    wearRu: winner.wearRu, statTrak: winner.statTrak,
+    date: Date.now()
+  });
+  if (stats.history.length > 20) stats.history.pop();
+  saveStats();
+}
+
+function continueToStore() {
+  $('resultOverlay').classList.remove('active');
+  selectedCase = null;
+  showStore();
+}
+function openAnother() {
+  $('resultOverlay').classList.remove('active');
+  $('fullscreenCase').classList.add('active');
+  checkBalance();
+}
+
+/* ========== ИНВЕНТАРЬ ========== */
+function renderInventory() {
+  $('invCountText').textContent = inventory.length;
+  const grid = $('invGrid');
+  if (inventory.length === 0) {
+    grid.innerHTML = '<div class="empty-inv">Инвентарь пуст. Откройте кейс!</div>';
+    return;
+  }
+  grid.innerHTML = inventory.map((skin, index) => {
+    const rarity = RARITY_COLORS[skin.rarity?.id] || '#aaa';
+    const priceStr = skin.price ? skin.price.toLocaleString('ru-RU') + ' ₽' : '—';
+    return `
+      <div class="inv-card" style="--rarity:${rarity}">
+        ${renderImg(skin.image, skin.name, rarity)}
+        <div class="inv-card-name">${(skin.statTrak ? 'ST™ ' : '') + skin.name}</div>
+        <div class="inv-card-wear">${skin.wearRu}</div>
+        <div class="inv-card-price">${priceStr}</div>
+        <button class="btn-sell" data-idx="${index}">Продать</button>
+      </div>
+    `;
+  }).join('');
+}
+
+$('invGrid').addEventListener('click', e => {
+  if (e.target.classList.contains('btn-sell')) {
+    const idx = parseInt(e.target.dataset.idx);
+    const skin = inventory[idx];
+    if (confirm(`Продать ${skin.name} за ${skin.price.toLocaleString('ru-RU')} ₽?`)) {
+      inventory.splice(idx, 1);
+      localStorage.setItem('cs2_inv_econ', JSON.stringify(inventory));
+      addBalance(skin.price);
+      stats.totalSold++;
+      saveStats();
+      renderInventory();
+    }
+  }
+});
+
+/* ========== ПРОФИЛЬ ========== */
+function renderProfile() {
+  $('profAvatar').textContent = profile.avatar;
+  $('profNickname').textContent = profile.nickname;
+
+  $('statCases').textContent = stats.casesOpened.toLocaleString('ru-RU');
+  $('statSpent').textContent = stats.totalSpent.toLocaleString('ru-RU') + ' ₽';
+  $('statEarned').textContent = stats.totalEarned.toLocaleString('ru-RU') + ' ₽';
+  $('statSold').textContent = stats.totalSold.toLocaleString('ru-RU');
+
+  // Профит
+  const profit = stats.totalEarned - stats.totalSpent;
+  const profitEl = $('statProfit');
+  profitEl.textContent = `Профит: ${profit >= 0 ? '+' : ''}${profit.toLocaleString('ru-RU')} ₽`;
+  profitEl.style.color = profit >= 0 ? 'var(--green)' : '#eb4b4b';
+
+  // Лучший дроп
+  const bestCard = $('bestDropCard');
+  if (stats.bestDrop) {
+    bestCard.classList.remove('empty');
+    const rarityColor = RARITY_COLORS[stats.bestDrop.rarityId] || '#ffd700';
+    bestCard.innerHTML = `
+      <img src="${getImgUrl(stats.bestDrop.image)}" alt="">
+      <div class="best-drop-info">
+        <div class="best-drop-label">🏆 Лучший дроп</div>
+        <div class="best-drop-name">${(stats.bestDrop.statTrak ? 'ST™ ' : '') + stats.bestDrop.name}</div>
+        <div style="font-size:12px;color:${rarityColor};margin-bottom:4px">${stats.bestDrop.rarityName} · ${stats.bestDrop.wearRu}</div>
+        <div class="best-drop-price">${stats.bestDrop.price.toLocaleString('ru-RU')} ₽</div>
+      </div>
+    `;
+  } else {
+    bestCard.classList.add('empty');
+    bestCard.innerHTML = `
+      <div>
+        <div class="best-drop-label" style="margin-bottom:8px">🏆 Лучший дроп</div>
+        <div style="color:var(--text-dim)">Пока нет дропов</div>
+      </div>
+    `;
+  }
+
+  // История
+  const list = $('historyList');
+  if (stats.history.length === 0) {
+    list.innerHTML = '<div class="history-empty">Ты ещё не открывал кейсы</div>';
+    return;
+  }
+  list.innerHTML = stats.history.map(h => {
+    const rarityColor = RARITY_COLORS[h.rarityId] || '#666';
+    const date = new Date(h.date);
+    const dateStr = date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' +
+                    date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="history-row" style="--rarity:${rarityColor}">
+        <img src="${getImgUrl(h.image)}" alt="">
+        <div style="flex:1">
+          <div class="history-row-name">${(h.statTrak ? 'ST™ ' : '') + h.name}</div>
+          <div class="history-row-wear">${h.wearRu}</div>
+        </div>
+        <div class="history-row-price">+${h.price.toLocaleString('ru-RU')} ₽</div>
+        <div class="history-row-date">${dateStr}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ========== РЕДАКТИРОВАНИЕ ПРОФИЛЯ ========== */
+const EMOJI_OPTIONS = ['😎','🔥','💀','👑','🐉','🎯','💎','🎮','🦁','🐺','🌟','⚡','👻','🤖','🎪','🧊'];
+
+function openEditProfile() {
+  $('editNickname').value = profile.nickname;
+  const grid = $('emojiGrid');
+  grid.innerHTML = EMOJI_OPTIONS.map(e => 
+    `<div class="emoji-option ${e === profile.avatar ? 'selected' : ''}" data-emoji="${e}">${e}</div>`
+  ).join('');
+  
+  grid.querySelectorAll('.emoji-option').forEach(el => {
+    el.onclick = () => {
+      grid.querySelectorAll('.emoji-option').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+    };
+  });
+  
+  $('editModal').classList.add('active');
+}
+function closeEditProfile() {
+  $('editModal').classList.remove('active');
+}
+function saveProfile() {
+  const nick = $('editNickname').value.trim();
+  const selectedEmoji = $('emojiGrid').querySelector('.selected');
+  
+  if (nick) profile.nickname = nick.slice(0, 20);
+  if (selectedEmoji) profile.avatar = selectedEmoji.dataset.emoji;
+  
+  saveProfile();
+  closeEditProfile();
+  renderProfile();
+}
+
+$('editModal').addEventListener('click', e => {
+  if (e.target === $('editModal')) closeEditProfile();
+});
+
+init();
+</script>
+</body>
+</html>
